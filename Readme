@@ -1,0 +1,273 @@
+Документация API для фронтенд-разработчика
+Общая информация
+Базовый URL: http://localhost:8000/api/
+
+Аутентификация: Сессионная (через cookies) + CSRF-токен для POST-запросов
+
+Эндпоинты API
+1. Регистрация пользователя
+URL: POST /api/auth/register/
+
+Описание: Создает нового пользователя и отправляет email для подтверждения
+
+Параметры (form-data):
+
+username (string, обязательный) - имя пользователя
+
+email (string, обязательный) - электронная почта
+
+password (string, обязательный) - пароль
+
+password_confirm (string, обязательный) - подтверждение пароля
+
+Ответ:
+
+Успех: Редирект на страницу входа с сообщением об успешной регистрации
+
+Ошибка: Возврат на форму регистрации с сообщениями об ошибках
+
+Пример запроса:
+
+html
+<form action="/api/auth/register/" method="post">
+  <input type="text" name="username" placeholder="Имя пользователя" required>
+  <input type="email" name="email" placeholder="Email" required>
+  <input type="password" name="password" placeholder="Пароль" required>
+  <input type="password" name="password_confirm" placeholder="Подтвердите пароль" required>
+  <button type="submit">Зарегистрироваться</button>
+</form>
+2. Подтверждение email
+URL: GET /api/auth/verify-email/{token}/
+
+Описание: Подтверждает email пользователя по токену из письма
+
+Параметры:
+
+token (string, в URL) - токен подтверждения из email
+
+Ответ:
+
+Успех: Редирект на страницу входа с сообщением об успешном подтверждении
+
+Ошибка: Редирект на страницу входа с сообщением об ошибке
+
+3. Вход в систему
+URL: POST /api/auth/login/
+
+Описание: Аутентифицирует пользователя и создает сессию
+
+Параметры (form-data):
+
+username (string, обязательный) - имя пользователя
+
+password (string, обязательный) - пароль
+
+Ответ:
+
+Успех: Редирект на страницу профиля
+
+Ошибка: Возврат на форму входа с сообщением об ошибке
+
+Пример запроса:
+
+html
+<form action="/api/auth/login/" method="post">
+  <input type="text" name="username" placeholder="Имя пользователя" required>
+  <input type="password" name="password" placeholder="Пароль" required>
+  <button type="submit">Войти</button>
+</form>
+4. Просмотр профиля
+URL: GET /api/auth/profile/
+
+Описание: Отображает профиль текущего пользователя
+
+Требует аутентификации: Да
+
+Ответ: HTML-страница с информацией о пользователе
+
+5. Обновление профиля
+URL: POST /api/auth/profile/
+
+Описание: Обновляет информацию профиля пользователя
+
+Требует аутентификации: Да
+
+Параметры (form-data):
+
+phone (string, опционально) - телефонный номер
+
+bio (string, опционально) - информация о себе
+
+avatar (file, опционально) - аватар пользователя
+
+Ответ:
+
+Успех: Обновленная страница профиля с сообщением об успешном сохранении
+
+Ошибка: Возврат на страницу профиля с сообщениями об ошибках
+
+Пример запроса:
+
+html
+<form action="/api/auth/profile/" method="post" enctype="multipart/form-data">
+  <input type="text" name="phone" placeholder="Телефон" value="{{ user.phone }}">
+  <textarea name="bio" placeholder="О себе">{{ user.bio }}</textarea>
+  <input type="file" name="avatar">
+  <button type="submit">Сохранить изменения</button>
+</form>
+6. Выход из системы
+URL: GET /api/auth/logout/
+
+Описание: Завершает сессию пользователя
+
+Требует аутентификации: Да
+
+Ответ: Редирект на страницу входа с сообщением об успешном выходе
+
+Сообщения об ошибках
+Система использует встроенный механизм сообщений Django. Сообщения отображаются в шаблонах:
+
+html
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+      {{ message }}
+    </div>
+  {% endfor %}
+{% endif %}
+Типы сообщений:
+
+success - успешное выполнение операции
+
+error - ошибка (ранее danger)
+
+warning - предупреждение
+
+info - информационное сообщение
+
+Работа с медиафайлами
+Для отображения аватарок используйте:
+
+html
+{% if user.avatar %}
+  <img src="{{ user.avatar.url }}" alt="Аватар">
+{% endif %}
+CSRF защита
+Для всех POST-запросов необходимо включать CSRF-токен:
+
+html
+<form method="post">
+  {% csrf_token %}
+  <!-- остальные поля формы -->
+</form>
+Или в JavaScript:
+
+javascript
+// Получение CSRF-токена из cookies
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+const csrftoken = getCookie('csrftoken');
+Примеры реализации на фронтенде
+Регистрация с обработкой ошибок
+html
+<form id="register-form" action="/api/auth/register/" method="post">
+  {% csrf_token %}
+  <div class="form-group">
+    <label for="username">Имя пользователя</label>
+    <input type="text" id="username" name="username" required>
+    <div class="error-message" id="username-error"></div>
+  </div>
+  
+  <div class="form-group">
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required>
+    <div class="error-message" id="email-error"></div>
+  </div>
+  
+  <div class="form-group">
+    <label for="password">Пароль</label>
+    <input type="password" id="password" name="password" required>
+    <div class="error-message" id="password-error"></div>
+  </div>
+  
+  <div class="form-group">
+    <label for="password_confirm">Подтвердите пароль</label>
+    <input type="password" id="password_confirm" name="password_confirm" required>
+    <div class="error-message" id="password-confirm-error"></div>
+  </div>
+  
+  <button type="submit">Зарегистрироваться</button>
+</form>
+
+<script>
+document.getElementById('register-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  
+  // Очистка предыдущих ошибок
+  document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+  
+  const formData = new FormData(this);
+  
+  try {
+    const response = await fetch(this.action, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    });
+    
+    if (response.redirected) {
+      window.location.href = response.url;
+    } else {
+      const data = await response.json();
+      // Обработка ошибок (если API возвращает JSON с ошибками)
+    }
+  } catch (error) {
+    console.error('Ошибка:', error);
+  }
+});
+</script>
+Проверка аутентификации
+javascript
+// Проверка, аутентифицирован ли пользователь
+async function checkAuth() {
+  try {
+    const response = await fetch('/api/auth/profile/', {
+      method: 'GET',
+      credentials: 'include'
+    });
+    
+    if (response.status === 200) {
+      return true; // Пользователь аутентифицирован
+    } else {
+      return false; // Пользователь не аутентифицирован
+    }
+  } catch (error) {
+    console.error('Ошибка проверки аутентификации:', error);
+    return false;
+  }
+}
+Важные примечания
+После регистрации пользователь должен подтвердить email, перейдя по ссылке в письме
+
+Без подтверждения email вход в систему невозможен
+
+Все формы должны содержать CSRF-токен
+
+Для загрузки файлов используйте enctype="multipart/form-data"
+
+Система использует сессии, поэтому cookies будут автоматически отправляться с каждым запросом
